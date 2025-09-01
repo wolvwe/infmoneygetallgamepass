@@ -1,0 +1,159 @@
+-- Gui Setup
+local player = game.Players.LocalPlayer
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "SupermarketSimulatorGui"
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Main Frame (pure black)
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 250, 0, 190)
+frame.Position = UDim2.new(0.35, 0, 0.35, 0)
+frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+frame.BorderSizePixel = 0
+frame.Parent = screenGui
+
+-- Rounded corners
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 15)
+corner.Parent = frame
+
+-- Rainbow Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.BackgroundTransparency = 1
+title.Text = "Supermarket Simulator"
+title.Font = Enum.Font.GothamBold
+title.TextScaled = true
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Parent = frame
+
+local uiGradient = Instance.new("UIGradient")
+uiGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255,0,0)),
+    ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255,127,0)),
+    ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255,255,0)),
+    ColorSequenceKeypoint.new(0.6, Color3.fromRGB(0,255,0)),
+    ColorSequenceKeypoint.new(0.8, Color3.fromRGB(0,0,255)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(139,0,255)),
+}
+uiGradient.Parent = title
+
+task.spawn(function()
+    while task.wait(0.05) do
+        uiGradient.Rotation = (uiGradient.Rotation + 1) % 360
+    end
+end)
+
+-- Reusable rainbow apply function
+local function applyRainbow(obj)
+    local gradient = Instance.new("UIGradient")
+    gradient.Color = uiGradient.Color
+    gradient.Parent = obj
+    task.spawn(function()
+        while task.wait(0.05) do
+            gradient.Rotation = (gradient.Rotation + 1) % 360
+        end
+    end)
+end
+
+-- Button Factory
+local function createButton(text, positionY)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(0.8, 0, 0, 40)
+    button.Position = UDim2.new(0.1, 0, positionY, 0)
+    button.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    button.Text = text
+    button.Font = Enum.Font.GothamBold
+    button.TextScaled = true
+    button.TextColor3 = Color3.fromRGB(255,255,255)
+    button.Parent = frame
+
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 12)
+    btnCorner.Parent = button
+
+    -- Rainbow outline + text
+    local uiStroke = Instance.new("UIStroke")
+    uiStroke.Thickness = 2
+    uiStroke.Parent = button
+    applyRainbow(uiStroke)
+    applyRainbow(button)
+
+    return button
+end
+
+-- Rainbow Hint Function
+local TweenService = game:GetService("TweenService")
+local function showHint(message)
+    local hint = Instance.new("TextLabel")
+    hint.Size = UDim2.new(0, 350, 0, 40)
+    hint.Position = UDim2.new(1, 10, 0.05, 0) -- offscreen start
+    hint.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    hint.BorderSizePixel = 0
+    hint.Text = message
+    hint.Font = Enum.Font.GothamBold
+    hint.TextScaled = true
+    hint.TextColor3 = Color3.fromRGB(255, 255, 255)
+    hint.Parent = screenGui
+    applyRainbow(hint)
+
+    TweenService:Create(hint, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Position = UDim2.new(1, -360, 0.05, 0)
+    }):Play()
+
+    task.delay(3, function()
+        local tween = TweenService:Create(hint, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+            Position = UDim2.new(1, 10, 0.05, 0)
+        })
+        tween:Play()
+        tween.Completed:Wait()
+        hint:Destroy()
+    end)
+end
+
+-- Create Buttons
+local gamepassButton = createButton("GET ALL GAMEPASS", 0.45)
+local moneyButton = createButton("INF MONEY", 0.7)
+
+-- Button Functions
+gamepassButton.MouseButton1Click:Connect(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/Desireccc/Super-market/refs/heads/main/V2"))()
+    showHint("[GET ALL GAMEPASS LOADED CLICK ACTIVATE]")
+end)
+
+moneyButton.MouseButton1Click:Connect(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/NX-Script/Nx_Hub/refs/heads/main/Market%20Sim.lua"))()
+    showHint("[INFINITE MONEY: nan [GRANTED] FOLLOW FOR MORE SCRIPTS]")
+end)
+
+-- Smooth Dragging (PC + Mobile)
+local UserInputService = game:GetService("UserInputService")
+local dragging, dragStart, startPos
+
+frame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = frame.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+frame.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		if dragging then
+			local delta = input.Position - dragStart
+			frame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end
+end)
